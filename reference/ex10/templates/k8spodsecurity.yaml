@@ -1,0 +1,116 @@
+# @starter-begin ex10
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8spodsecurity
+  annotations:
+    metadata.gatekeeper.sh/title: "Pod のセキュリティ"
+    description: >-
+      特権コンテナ・権限昇格・ホストの名前空間・hostPath・root での実行を禁止する。
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sPodSecurity
+      validation:
+        openAPIV3Schema:
+          type: object
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      code:
+        - engine: Rego
+          source:
+            version: "v1"
+            rego: |
+              package k8spodsecurity
+
+              import data.lib.k8s
+
+              violation contains {"msg": msg, "details": {"container": c.name}} if {
+              	some c in k8s.containers(input.review.object)
+              	c.securityContext.privileged == true
+              	msg := sprintf("コンテナ %s: 特権コンテナは使えません", [c.name])
+              }
+
+              violation contains {"msg": msg, "details": {"container": c.name}} if {
+              	some c in k8s.containers(input.review.object)
+              	not c.securityContext.allowPrivilegeEscalation == false
+              	msg := sprintf("コンテナ %s: securityContext.allowPrivilegeEscalation: false を指定してください", [c.name])
+              }
+
+              violation contains {"msg": msg, "details": {"field": field}} if {
+              	spec := k8s.pod_spec(input.review.object)
+              	some field in ["hostNetwork", "hostPID", "hostIPC"]
+              	spec[field] == true
+              	msg := sprintf("%s は使えません", [field])
+              }
+
+              violation contains {"msg": msg, "details": {"volume": v.name}} if {
+              	spec := k8s.pod_spec(input.review.object)
+              	some v in object.get(spec, "volumes", [])
+              	v.hostPath
+              	msg := sprintf("ボリューム %s: hostPath は使えません", [v.name])
+              }
+
+              violation contains {"msg": msg, "details": {"container": c.name}} if {
+              	spec := k8s.pod_spec(input.review.object)
+              	some c in k8s.containers(input.review.object)
+              	not runs_as_non_root(spec, c)
+              	msg := sprintf("コンテナ %s: root 以外で動かしてください(runAsNonRoot: true)", [c.name])
+              }
+
+              runs_as_non_root(_, c) if c.securityContext.runAsNonRoot == true
+
+              runs_as_non_root(spec, c) if {
+              	not c.securityContext.runAsNonRoot == false
+              	spec.securityContext.runAsNonRoot == true
+              }
+            libs:
+              - |
+                package lib.k8s
+
+                pod_spec(obj) := obj.spec if obj.kind == "Pod"
+
+                pod_spec(obj) := obj.spec.template.spec if obj.kind in {"Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job"}
+
+                pod_spec(obj) := obj.spec.jobTemplate.spec.template.spec if obj.kind == "CronJob"
+
+                is_workload(obj) if pod_spec(obj)
+
+                containers(obj) := [object.union(c, {"field": field}) |
+                	spec := pod_spec(obj)
+                	some field in ["containers", "initContainers", "ephemeralContainers"]
+                	some c in object.get(spec, field, [])
+                ]
+
+                resource_containers(obj) := [c | some c in containers(obj); c.field != "ephemeralContainers"]
+
+                display_name(obj) := sprintf("%s/%s", [obj.kind, object.get(obj, ["metadata", "name"], "(名前なし)")])
+# @starter-else
+#| # 課題10: 課題06の policies/pod_security を、Gatekeeper の ConstraintTemplate にする。
+#| # TODO(ex10): openAPIV3Schema にパラメータのスキーマを書き、rego に課題06のポリシーを移す。
+#| #             input → input.review.object、data.params.pod_security → input.parameters
+#| #             libs に lib.k8s を入れる(パッケージ名は lib. で始める)
+#| apiVersion: templates.gatekeeper.sh/v1
+#| kind: ConstraintTemplate
+#| metadata:
+#|   name: k8spodsecurity
+#| spec:
+#|   crd:
+#|     spec:
+#|       names:
+#|         kind: K8sPodSecurity
+#|       validation:
+#|         openAPIV3Schema:
+#|           type: object
+#|   targets:
+#|     - target: admission.k8s.gatekeeper.sh
+#|       code:
+#|         - engine: Rego
+#|           source:
+#|             version: "v1"
+#|             rego: |
+#|               package k8spodsecurity
+#|
+#|               # TODO(ex10)
+# @starter-end

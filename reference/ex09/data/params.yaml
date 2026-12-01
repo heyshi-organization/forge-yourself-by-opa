@@ -1,0 +1,12 @@
+# Conftest に -d で渡すデータ。トップレベルのキーが data の直下に入る(data.params)。
+# 課題06のポリシーは data.params.<ポリシー名> があれば、既定値を上書きする。
+params:
+  allowed_images:
+    patterns:
+      - registry.example.com/**
+      - ghcr.io/example-org/**
+    disallowed_tags:
+      - latest
+  container_resources:
+    max_cpu: "2"
+    max_memory: 2Gi

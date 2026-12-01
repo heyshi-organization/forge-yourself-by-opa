@@ -1,0 +1,2 @@
+# 課題12: Ingress(networking.k8s.io/v1)と Namespace(v1)を data.inventory に同期する SyncSet を書く。名前は referential-data
+# TODO(ex12)

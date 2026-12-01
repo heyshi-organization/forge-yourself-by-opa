@@ -1,0 +1,24 @@
+# @starter-begin ex11
+# 課題11: クラスタ全体の適用除外。名前は config、Namespace は gatekeeper-system でなければならない。
+apiVersion: config.gatekeeper.sh/v1alpha1
+kind: Config
+metadata:
+  name: config
+  namespace: gatekeeper-system
+spec:
+  match:
+    # クラスタを動かすための Namespace は、すべての処理(webhook・audit・sync・mutation)から外す。
+    # ワイルドカード(kube-*)は使わない。テナントが kube-xxx という Namespace を作れば、検査をすり抜けられるため(lab06)
+    - excludedNamespaces: ["kube-system", "kube-public", "kube-node-lease", "local-path-storage", "gatekeeper-system"]
+      processes: ["*"]
+# @starter-else
+#| # 課題11: クラスタ全体の適用除外(Config)を書く。
+#| # TODO(ex11): 名前・Namespace は決まっている(ドキュメント: Exempting Namespaces)。
+#| #             kube-system・kube-public・kube-node-lease・local-path-storage・gatekeeper-system を、すべての処理から外す
+#| apiVersion: config.gatekeeper.sh/v1alpha1
+#| kind: Config
+#| metadata:
+#|   name: config
+#|   namespace: gatekeeper-system
+#| spec: {}
+# @starter-end

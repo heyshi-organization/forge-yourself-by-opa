@@ -1,0 +1,52 @@
+# @starter-begin ex09
+# 課題09: アプリのマニフェストを、PR の段階で Conftest で検査するワークフロー。
+# 自分のリポジトリでは .github/workflows/ に置く(このファイルは scripts/check-workflow.sh で検査する)。
+name: Policy Check
+
+on:
+  pull_request:
+    paths:
+      - "scenarios/**"
+      - "starter/ex06/**"
+      - "starter/ex09/**"
+  workflow_dispatch:
+
+# トップレベルは権限なし。job ごとに必要な最小限だけ付ける
+permissions: {}
+
+concurrency:
+  group: policy-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  conftest:
+    name: マニフェストをポリシーで検査する
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # タグではなく、コミットの SHA で固定する(タグは付け替えられる)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: ツールを入れる(sha256 を検証する)
+        run: scripts/install-tools.sh opa conftest helm
+      - name: ポリシーのテスト(conftest verify)
+        run: .tools/bin/conftest verify -p starter/ex06 -p starter/ex09/policy -d starter/ex09/data
+      - name: マニフェストの検査
+        run: .tools/bin/conftest test -p starter/ex06 -p starter/ex09/policy -d starter/ex09/data scenarios/allowed
+      - name: Helm チャートの出力の検査
+        run: |
+          .tools/bin/helm template sample scenarios/charts/sample-app --namespace team-a |
+            .tools/bin/conftest test -p starter/ex06 -p starter/ex09/policy -d starter/ex09/data -
+# @starter-else
+#| # 課題09: アプリのマニフェストを、PR の段階で Conftest で検査するワークフローを書く。
+#| # 条件(scripts/check-workflow.sh starter/ex09/workflow.yml で確かめる):
+#| #   - トップレベルに permissions: {} を書き、job ごとに最小限の権限を付ける
+#| #   - uses: はすべてコミットの SHA(40桁)で固定する
+#| #   - actions/checkout には persist-credentials: false を付ける
+#| #   - pull_request_target を使わない
+#| #   - conftest verify と conftest test を実行する
+#| # TODO(ex09)
+# @starter-end

@@ -1,0 +1,8 @@
+# 違反: cost-center の値が形式(cc- + 数字4桁)に合わない
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-y
+  labels:
+    owner: team-y
+    cost-center: "9002"

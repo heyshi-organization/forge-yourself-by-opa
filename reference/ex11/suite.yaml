@@ -1,0 +1,25 @@
+# @starter-begin ex11
+# 課題11: 自分で書くスイート。ExpansionTemplate を使うテストは expansion: で指定する。
+kind: Suite
+apiVersion: test.gatekeeper.sh/v1alpha1
+metadata:
+  name: my-ex11
+tests:
+  - name: StatefulSet も Pod に展開して検査する
+    template: ../ex10/templates/k8sallowedimages.yaml
+    constraint: constraints/allowed-images.yaml
+    expansion: expansion.yaml
+    cases:
+      - name: StatefulSet の Docker Hub のイメージ
+        object: cases/statefulset-docker-hub.yaml
+        assertions:
+          - violations: yes
+# @starter-else
+#| # 課題11: 自分で書くスイート(最低1つのケース)。ExpansionTemplate を使うテストは expansion: で指定する。
+#| kind: Suite
+#| apiVersion: test.gatekeeper.sh/v1alpha1
+#| metadata:
+#|   name: my-ex11
+#| tests: []
+#| # TODO(ex11): tests を書く
+# @starter-end

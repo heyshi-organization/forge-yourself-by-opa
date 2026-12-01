@@ -1,0 +1,87 @@
+# @starter-begin ex12
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8stenantreplicas
+  annotations:
+    metadata.gatekeeper.sh/title: "テナントの区分ごとのレプリカ数の上限"
+    metadata.gatekeeper.sh/requires-sync-data: |
+      "[
+        [
+          {
+            "groups": [""],
+            "versions": ["v1"],
+            "kinds": ["Namespace"]
+          }
+        ]
+      ]"
+    description: >-
+      Namespace の tenant-tier ラベル(small・large など)ごとに、ワークロードのレプリカ数の上限を決める。
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sTenantReplicas
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            max_replicas_by_tier:
+              description: tenant-tier ラベルの値 → レプリカ数の上限
+              type: object
+              additionalProperties:
+                type: integer
+            default_tier:
+              description: tenant-tier ラベルがないときの区分
+              type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      code:
+        - engine: Rego
+          source:
+            version: "v1"
+            rego: |
+              package k8stenantreplicas
+
+              # Namespace は SyncSet で data.inventory に同期したものを読む(クラスタ単位のリソースは data.inventory.cluster)。
+              # クラスタでは input.review.namespaceObject でも読めるが、gator verify では空になるため、この教材では同期を使う
+              namespace := data.inventory.cluster.v1.Namespace[input.review.object.metadata.namespace]
+
+              tier := object.get(namespace, ["metadata", "labels", "tenant-tier"], input.parameters.default_tier)
+
+              violation contains {"msg": msg, "details": {"tier": tier, "max": max_replicas, "replicas": replicas}} if {
+              	replicas := input.review.object.spec.replicas
+              	max_replicas := input.parameters.max_replicas_by_tier[tier]
+              	replicas > max_replicas
+              	msg := sprintf("テナントの区分 %s のレプリカ数の上限は %d です(指定: %d)", [tier, max_replicas, replicas])
+              }
+
+              violation contains {"msg": msg, "details": {"tier": tier}} if {
+              	input.review.object.spec.replicas
+              	not input.parameters.max_replicas_by_tier[tier]
+              	msg := sprintf("テナントの区分 %s は定義されていません(Namespace の tenant-tier ラベルを確かめる)", [tier])
+              }
+# @starter-else
+#| # 課題12: Namespace の tenant-tier ラベルごとに、レプリカ数の上限を決める ConstraintTemplate。
+#| # TODO(ex12): kind は K8sTenantReplicas。パラメータは max_replicas_by_tier(区分 → 上限)と default_tier。
+#| #             Namespace のラベルは data.inventory.cluster(SyncSet で同期する)から読む
+#| apiVersion: templates.gatekeeper.sh/v1
+#| kind: ConstraintTemplate
+#| metadata:
+#|   name: k8stenantreplicas
+#| spec:
+#|   crd:
+#|     spec:
+#|       names:
+#|         kind: K8sTenantReplicas
+#|   targets:
+#|     - target: admission.k8s.gatekeeper.sh
+#|       code:
+#|         - engine: Rego
+#|           source:
+#|             version: "v1"
+#|             rego: |
+#|               package k8stenantreplicas
+#|
+#|               # TODO(ex12)
+# @starter-end

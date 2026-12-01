@@ -1,0 +1,18 @@
+# @starter-begin ex12
+# 課題12: 参照ポリシーのために、Ingress と Namespace を data.inventory に同期する
+apiVersion: syncset.gatekeeper.sh/v1alpha1
+kind: SyncSet
+metadata:
+  name: referential-data
+spec:
+  gvks:
+    - group: "networking.k8s.io"
+      version: "v1"
+      kind: "Ingress"
+    - group: ""
+      version: "v1"
+      kind: "Namespace"
+# @starter-else
+#| # 課題12: Ingress(networking.k8s.io/v1)と Namespace(v1)を data.inventory に同期する SyncSet を書く。名前は referential-data
+#| # TODO(ex12)
+# @starter-end

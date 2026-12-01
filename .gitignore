@@ -1,13 +1,22 @@
-_build
-_tracks
+# scripts/install-tools.sh が入れるツール
+/.tools/
 
-opa-debug-js
-
-*.opp
-*.opx
-*.opx.broken
-*.dump
-*.api
-*.api-txt
-*.exe
+# テスト・ツールの出力
+/.out/
+coverage.json
 *.log
+
+# 秘密情報(コミットしない)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+kubeconfig
+*.kubeconfig
+
+# エディタ・OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/

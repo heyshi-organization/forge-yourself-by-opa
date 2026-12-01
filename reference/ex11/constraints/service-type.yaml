@@ -1,0 +1,15 @@
+# @starter-begin ex11
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sAllowedServiceTypes
+metadata:
+  name: service-type
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Service"]
+  parameters:
+    allowed_types: ["ClusterIP"]
+# @starter-else
+#| # TODO(ex11): 課題10の service-type をもとに、Config と重なる excludedNamespaces を整理する
+# @starter-end

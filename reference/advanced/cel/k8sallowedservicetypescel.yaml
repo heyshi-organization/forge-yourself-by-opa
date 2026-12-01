@@ -1,0 +1,31 @@
+# @starter-omit
+# 発展課題(CEL): 課題10の K8sAllowedServiceTypes を、Rego ではなく CEL(K8sNativeValidation)で書いたもの
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8sallowedservicetypescel
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sAllowedServiceTypesCel
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            allowed_types:
+              type: array
+              items:
+                type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      code:
+        - engine: K8sNativeValidation
+          source:
+            variables:
+              # type を省略すると ClusterIP
+              - name: serviceType
+                expression: 'has(variables.anyObject.spec.type) ? variables.anyObject.spec.type : "ClusterIP"'
+            validations:
+              - expression: 'variables.serviceType in variables.params.allowed_types'
+                messageExpression: '"Service の type " + variables.serviceType + " は使えません(使えるもの: " + variables.params.allowed_types.join(", ") + ")"'

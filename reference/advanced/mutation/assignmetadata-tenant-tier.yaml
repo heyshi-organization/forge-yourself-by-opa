@@ -1,0 +1,18 @@
+# @starter-omit
+# 発展課題(Mutation): tenant-tier ラベルのない Namespace に small を付ける。
+# AssignMetadata は、ラベルやアノテーションが「ないとき」にだけ追加する(既存の値は変えない)。
+apiVersion: mutations.gatekeeper.sh/v1
+kind: AssignMetadata
+metadata:
+  name: default-tenant-tier
+spec:
+  match:
+    scope: Cluster
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Namespace"]
+    excludedNamespaces: ["default", "kube-system", "kube-public", "kube-node-lease", "local-path-storage", "gatekeeper-system"]
+  location: "metadata.labels.tenant-tier"
+  parameters:
+    assign:
+      value: small

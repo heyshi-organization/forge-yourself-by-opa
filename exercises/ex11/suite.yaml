@@ -1,0 +1,96 @@
+# 課題11の受け入れスイート(gator verify)。@TARGET@ は starter/ex11 か reference/ex11、@ROOT@ はリポジトリの直下。
+kind: Suite
+apiVersion: test.gatekeeper.sh/v1alpha1
+metadata:
+  name: ex11
+tests:
+  - name: allowed-images は Pod だけを対象にし、ワークロードは展開して検査する
+    template: @TARGET@/../ex10/templates/k8sallowedimages.yaml
+    constraint: @TARGET@/constraints/allowed-images.yaml
+    expansion: @TARGET@/expansion.yaml
+    cases:
+      - name: Deployment(展開した Pod)の Docker Hub のイメージ
+        object: @ROOT@/scenarios/denied/allowed-images--deployment-docker-hub.yaml
+        assertions:
+          - violations: yes
+            message: nginx:1.27
+      - name: CronJob(展開した Pod)
+        object: @ROOT@/scenarios/allowed/cronjob-report.yaml
+        assertions:
+          - violations: no
+      - name: 問題のない Deployment
+        object: @ROOT@/scenarios/allowed/deployment-web.yaml
+        assertions:
+          - violations: no
+  - name: pod-security も展開して検査する(CronJob を含む)
+    template: @TARGET@/../ex10/templates/k8spodsecurity.yaml
+    constraint: @TARGET@/constraints/pod-security.yaml
+    expansion: @TARGET@/expansion.yaml
+    cases:
+      - name: 特権の Deployment
+        object: @ROOT@/scenarios/denied/pod-security--deployment-privileged.yaml
+        assertions:
+          - violations: yes
+      - name: hostPID の CronJob
+        object: @ROOT@/exercises/ex11/cases/cronjob-host-pid.yaml
+        assertions:
+          - violations: yes
+            message: hostPID
+      - name: 特権の initContainer を持つ Pod
+        object: @ROOT@/scenarios/denied/pod-security--pod-privileged-init-container.yaml
+        assertions:
+          - violations: yes
+  - name: container-resources(warn)も展開して検査する
+    template: @TARGET@/../ex10/templates/k8scontainerresources.yaml
+    constraint: @TARGET@/constraints/container-resources.yaml
+    expansion: @TARGET@/expansion.yaml
+    cases:
+      - name: limits のない Deployment
+        object: @ROOT@/scenarios/denied/container-resources--deployment-no-limits.yaml
+        assertions:
+          - violations: yes
+  - name: deployment-owner-label(dryrun)
+    template: @TARGET@/../ex10/templates/k8srequiredlabels.yaml
+    constraint: @TARGET@/constraints/deployment-owner-label.yaml
+    cases:
+      - name: owner ラベルのない Deployment
+        object: @ROOT@/scenarios/legacy/deployment-legacy.yaml
+        assertions:
+          - violations: 1
+            message: owner
+      - name: owner ラベルのある Deployment
+        object: @ROOT@/scenarios/allowed/deployment-web.yaml
+        assertions:
+          - violations: no
+  - name: namespace-required-labels と service-type
+    template: @TARGET@/../ex10/templates/k8srequiredlabels.yaml
+    constraint: @TARGET@/constraints/namespace-required-labels.yaml
+    cases:
+      - name: owner のない Namespace
+        object: @ROOT@/scenarios/denied/required-labels--namespace-missing-owner.yaml
+        assertions:
+          - violations: yes
+      - name: ラベルのそろった Namespace
+        object: @ROOT@/scenarios/allowed/namespace-team-a.yaml
+        assertions:
+          - violations: no
+  - name: service-type
+    template: @TARGET@/../ex10/templates/k8sallowedservicetypes.yaml
+    constraint: @TARGET@/constraints/service-type.yaml
+    cases:
+      - name: LoadBalancer
+        object: @ROOT@/scenarios/denied/service-type--service-load-balancer.yaml
+        assertions:
+          - violations: yes
+  - name: lab06-exempt-namespace-wildcard
+    template: @TARGET@/../ex10/templates/k8spodsecurity.yaml
+    constraint: @TARGET@/lab06/pod-security.yaml
+    cases:
+      - name: kube- で始まるテナントの Namespace では、すり抜けられない
+        object: @ROOT@/exercises/ex11/cases/pod-kube-tenant-privileged.yaml
+        assertions:
+          - violations: yes
+      - name: 本物の kube-system は、適用除外のまま
+        object: @ROOT@/exercises/ex11/cases/pod-kube-system-privileged.yaml
+        assertions:
+          - violations: no

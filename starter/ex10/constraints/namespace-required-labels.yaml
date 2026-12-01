@@ -1,0 +1,7 @@
+# テナントの Namespace に、owner と cost-center のラベルを求める
+# TODO(ex10): match(対象の種類と、除外する Namespace)と parameters を書く。課題文の表を見る
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequiredLabels
+metadata:
+  name: namespace-required-labels
+spec: {}

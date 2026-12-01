@@ -1,0 +1,22 @@
+# 課題12: Namespace の tenant-tier ラベルごとに、レプリカ数の上限を決める ConstraintTemplate。
+# TODO(ex12): kind は K8sTenantReplicas。パラメータは max_replicas_by_tier(区分 → 上限)と default_tier。
+#             Namespace のラベルは data.inventory.cluster(SyncSet で同期する)から読む
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8stenantreplicas
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sTenantReplicas
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      code:
+        - engine: Rego
+          source:
+            version: "v1"
+            rego: |
+              package k8stenantreplicas
+
+              # TODO(ex12)

@@ -1,0 +1,48 @@
+# @starter-begin ex10
+# 課題10: 自分で書く gator verify のスイート。パスはこのファイルからの相対パス。
+#   gator verify starter/ex10/...
+kind: Suite
+apiVersion: test.gatekeeper.sh/v1alpha1
+metadata:
+  name: my-ex10
+tests:
+  - name: allowed-images
+    template: templates/k8sallowedimages.yaml
+    constraint: constraints/allowed-images.yaml
+    cases:
+      - name: initContainers の Docker Hub のイメージも拒否する
+        object: cases/pod-init-docker-hub.yaml
+        assertions:
+          - violations: 1
+            message: "コンテナ init: イメージ busybox:1.36"
+      - name: 許可したレジストリなら通る
+        object: ../../scenarios/allowed/deployment-web.yaml
+        assertions:
+          - violations: no
+  - name: pod-security
+    template: templates/k8spodsecurity.yaml
+    constraint: constraints/pod-security.yaml
+    cases:
+      - name: CronJob の hostPID を拒否する
+        object: cases/cronjob-host-pid.yaml
+        assertions:
+          - violations: yes
+            message: hostPID は使えません
+# @starter-else
+#| # 課題10: 自分で書く gator verify のスイート(最低1つのケース)。パスはこのファイルからの相対パス。
+#| #   gator verify starter/ex10/...
+#| kind: Suite
+#| apiVersion: test.gatekeeper.sh/v1alpha1
+#| metadata:
+#|   name: my-ex10
+#| tests: []
+#| # TODO(ex10): tests を書く。例:
+#| #  - name: allowed-images
+#| #    template: templates/k8sallowedimages.yaml
+#| #    constraint: constraints/allowed-images.yaml
+#| #    cases:
+#| #      - name: 許可したレジストリなら通る
+#| #        object: ../../scenarios/allowed/deployment-web.yaml
+#| #        assertions:
+#| #          - violations: no
+# @starter-end

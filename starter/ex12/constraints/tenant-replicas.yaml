@@ -1,0 +1,1 @@
+# TODO(ex12): K8sTenantReplicas の Constraint(名前は tenant-replicas)。small は 3、large は 10、ラベルがなければ small

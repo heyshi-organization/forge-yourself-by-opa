@@ -1,0 +1,6 @@
+apiVersion: v2
+name: sample-app
+description: 課題09で、helm template の出力を Conftest で検査するための小さなチャート
+type: application
+version: 0.1.0
+appVersion: "1.4.2"

@@ -1,0 +1,8 @@
+# 課題09: アプリのマニフェストを、PR の段階で Conftest で検査するワークフローを書く。
+# 条件(scripts/check-workflow.sh starter/ex09/workflow.yml で確かめる):
+#   - トップレベルに permissions: {} を書き、job ごとに最小限の権限を付ける
+#   - uses: はすべてコミットの SHA(40桁)で固定する
+#   - actions/checkout には persist-credentials: false を付ける
+#   - pull_request_target を使わない
+#   - conftest verify と conftest test を実行する
+# TODO(ex09)

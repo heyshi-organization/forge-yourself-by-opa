@@ -1,0 +1,86 @@
+# @starter-begin ex10
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequiredlabels
+  annotations:
+    metadata.gatekeeper.sh/title: "必須ラベル"
+    description: >-
+      必須のラベルがあり、値が決められた形式になっていることを求める。
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequiredLabels
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            labels:
+              description: 必須のラベル
+              type: array
+              items:
+                type: object
+                properties:
+                  key:
+                    type: string
+                  allowed_regex:
+                    description: 値の形式(正規表現)
+                    type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      code:
+        - engine: Rego
+          source:
+            version: "v1"
+            rego: |
+              package k8srequiredlabels
+
+              default_params := {
+              	"labels": [
+              		{"key": "owner", "allowed_regex": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"},
+              		{"key": "cost-center", "allowed_regex": "^cc-[0-9]{4}$"},
+              	],
+              }
+
+              params := object.union(default_params, object.get(input, "parameters", {}))
+
+              violation contains {"msg": msg, "details": {"missing_label": label.key}} if {
+              	some label in params.labels
+              	not input.review.object.metadata.labels[label.key]
+              	msg := sprintf("ラベル %s がありません", [label.key])
+              }
+
+              violation contains {"msg": msg, "details": {"invalid_label": label.key}} if {
+              	some label in params.labels
+              	value := input.review.object.metadata.labels[label.key]
+              	not regex.match(label.allowed_regex, value)
+              	msg := sprintf("ラベル %s の値 %q は形式 %s に合いません", [label.key, value, label.allowed_regex])
+              }
+# @starter-else
+#| # 課題10: 課題06の policies/required_labels を、Gatekeeper の ConstraintTemplate にする。
+#| # TODO(ex10): openAPIV3Schema にパラメータのスキーマを書き、rego に課題06のポリシーを移す。
+#| #             input → input.review.object、data.params.required_labels → input.parameters
+#| apiVersion: templates.gatekeeper.sh/v1
+#| kind: ConstraintTemplate
+#| metadata:
+#|   name: k8srequiredlabels
+#| spec:
+#|   crd:
+#|     spec:
+#|       names:
+#|         kind: K8sRequiredLabels
+#|       validation:
+#|         openAPIV3Schema:
+#|           type: object
+#|   targets:
+#|     - target: admission.k8s.gatekeeper.sh
+#|       code:
+#|         - engine: Rego
+#|           source:
+#|             version: "v1"
+#|             rego: |
+#|               package k8srequiredlabels
+#|
+#|               # TODO(ex10)
+# @starter-end

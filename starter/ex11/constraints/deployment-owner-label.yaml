@@ -1,0 +1,2 @@
+# TODO(ex11): Deployment に owner ラベルを求める Constraint(K8sRequiredLabels)を、enforcementAction: dryrun で書く。
+#             名前は deployment-owner-label

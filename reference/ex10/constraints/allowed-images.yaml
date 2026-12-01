@@ -1,0 +1,31 @@
+# @starter-begin ex10
+# 許可したイメージだけを使う
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sAllowedImages
+metadata:
+  name: allowed-images
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+      - apiGroups: ["apps"]
+        kinds: ["Deployment", "StatefulSet", "DaemonSet", "ReplicaSet"]
+      - apiGroups: ["batch"]
+        kinds: ["Job", "CronJob"]
+    excludedNamespaces: ["kube-system", "kube-public", "kube-node-lease", "local-path-storage", "gatekeeper-system"]
+  parameters:
+    patterns:
+      - registry.example.com/**
+      - ghcr.io/example-org/**
+    disallowed_tags:
+      - latest
+# @starter-else
+#| # 許可したイメージだけを使う
+#| # TODO(ex10): match(対象の種類と、除外する Namespace)と parameters を書く。課題文の表を見る
+#| apiVersion: constraints.gatekeeper.sh/v1beta1
+#| kind: K8sAllowedImages
+#| metadata:
+#|   name: allowed-images
+#| spec: {}
+# @starter-end

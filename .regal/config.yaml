@@ -1,0 +1,42 @@
+# Regal(Rego の linter)の設定。課題07で使い、CI で reference と exercises を検査する。
+# ルールの一覧: https://www.openpolicyagent.org/projects/regal/rules
+project:
+  # パッケージ名とディレクトリを対応させる起点。reference/ex06/lib/k8s/k8s.rego は package ex06.lib.k8s になる
+  roots:
+    - reference
+    - starter
+    - path: .
+rules:
+  idiomatic:
+    directory-package-mismatch:
+      level: error
+      # テストのパッケージ(package ex01_test)を、同じディレクトリのものとして扱う
+      exclude-test-suffix: true
+    # 文字列の組み立てには sprintf を使う(Gatekeeper や gatekeeper-library と書き方をそろえる)
+    prefer-string-interpolation:
+      level: ignore
+    # この教材のポリシーは、ライブラリとして読み込んで使う(エントリーポイントを決めない)
+    no-defined-entrypoint:
+      level: ignore
+  style:
+    # 「#| 」は starter を作るための印(scripts/genstarter.sh)なので、空白なしでよい
+    no-whitespace-comment:
+      level: error
+      except-pattern: '^\|'
+    # 受け入れテストは1行が長くなりやすい
+    line-length:
+      level: error
+      max-line-length: 200
+  imports:
+    # 外から渡すデータ(テストでは with で差し替える)
+    unresolved-reference:
+      level: error
+      except-paths:
+        - data.params.*
+        - data.inventory
+        - data.inventory.*
+        - data.ex05_params
+ignore:
+  files:
+    # 課題05のミュータントは、わざとバグを入れたコピー
+    - exercises/ex05/mutants/*

@@ -1,0 +1,19 @@
+# @starter-omit
+kind: Suite
+apiVersion: test.gatekeeper.sh/v1alpha1
+metadata:
+  name: advanced-cel
+tests:
+  - name: service-type-cel
+    template: k8sallowedservicetypescel.yaml
+    constraint: constraint-service-type-cel.yaml
+    cases:
+      - name: LoadBalancer は拒否する
+        object: ../../../scenarios/denied/service-type--service-load-balancer.yaml
+        assertions:
+          - violations: 1
+            message: "Service の type LoadBalancer は使えません"
+      - name: type の省略(ClusterIP)は通す
+        object: ../../../scenarios/allowed/service-web.yaml
+        assertions:
+          - violations: no

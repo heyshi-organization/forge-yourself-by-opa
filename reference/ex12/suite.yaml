@@ -1,0 +1,34 @@
+# @starter-begin ex12
+# 課題12: 自分で書くスイート。参照ポリシーのケースでは inventory: で既存のリソースを渡す。
+kind: Suite
+apiVersion: test.gatekeeper.sh/v1alpha1
+metadata:
+  name: my-ex12
+tests:
+  - name: unique-ingress-host
+    template: templates/k8suniqueingresshost.yaml
+    constraint: constraints/unique-ingress-host.yaml
+    cases:
+      - name: 複数のルールのうち1つだけが重複していても拒否する
+        object: cases/ingress-two-hosts.yaml
+        inventory:
+          - ../../scenarios/existing/ingress-shop.yaml
+        assertions:
+          - violations: 1
+  - name: tenant-replicas
+    template: templates/k8stenantreplicas.yaml
+    constraint: constraints/tenant-replicas.yaml
+    cases:
+      - name: inventory に Namespace がない(まだ同期されていない)ときは検査できない
+        object: ../../scenarios/denied/tenant-replicas--deployment-too-many-replicas.yaml
+        assertions:
+          - violations: no
+# @starter-else
+#| # 課題12: 自分で書くスイート(最低1つのケース)。参照ポリシーのケースでは inventory: で既存のリソースを渡す。
+#| kind: Suite
+#| apiVersion: test.gatekeeper.sh/v1alpha1
+#| metadata:
+#|   name: my-ex12
+#| tests: []
+#| # TODO(ex12): tests を書く
+# @starter-end

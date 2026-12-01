@@ -1,0 +1,21 @@
+# @starter-omit
+# 発展課題(Mutation): imagePullPolicy を IfNotPresent にそろえる(書いてあっても上書きする)
+apiVersion: mutations.gatekeeper.sh/v1
+kind: Assign
+metadata:
+  name: image-pull-policy
+spec:
+  applyTo:
+    - groups: [""]
+      kinds: ["Pod"]
+      versions: ["v1"]
+  match:
+    scope: Namespaced
+    kinds:
+      - apiGroups: ["*"]
+        kinds: ["Pod"]
+    excludedNamespaces: ["kube-system", "kube-public", "kube-node-lease", "local-path-storage", "gatekeeper-system"]
+  location: "spec.containers[name:*].imagePullPolicy"
+  parameters:
+    assign:
+      value: IfNotPresent

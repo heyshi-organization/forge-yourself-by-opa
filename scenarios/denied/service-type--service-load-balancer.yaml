@@ -1,0 +1,13 @@
+# 違反: LoadBalancer の Service(外部への公開は Ingress に限る)
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-lb
+  namespace: team-a
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: web
+  ports:
+    - port: 80
+      targetPort: 8080

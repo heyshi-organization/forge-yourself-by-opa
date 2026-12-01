@@ -1,0 +1,21 @@
+# @starter-begin ex11
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequiredLabels
+metadata:
+  name: namespace-required-labels
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Namespace"]
+    # システムの Namespace は Config で外した。default だけはここで外す(中のワークロードは検査する)
+    excludedNamespaces: ["default"]
+  parameters:
+    labels:
+      - key: owner
+        allowed_regex: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+      - key: cost-center
+        allowed_regex: "^cc-[0-9]{4}$"
+# @starter-else
+#| # TODO(ex11): 課題10の namespace-required-labels をもとに、Config と重なる excludedNamespaces を整理する
+# @starter-end
