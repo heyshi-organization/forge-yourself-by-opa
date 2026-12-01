@@ -1,0 +1,13 @@
+# lab06: 本物の kube-system の特権 Pod(適用除外のまま)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: system
+  namespace: kube-system
+spec:
+  hostNetwork: true
+  containers:
+    - name: app
+      image: registry.example.com/team-a/app:1.0.0
+      securityContext:
+        privileged: true

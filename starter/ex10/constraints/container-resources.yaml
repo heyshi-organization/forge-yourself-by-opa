@@ -1,0 +1,7 @@
+# コンテナに requests と limits を求め、limits の上限を決める
+# TODO(ex10): match(対象の種類と、除外する Namespace)と parameters を書く。課題文の表を見る
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sContainerResources
+metadata:
+  name: container-resources
+spec: {}

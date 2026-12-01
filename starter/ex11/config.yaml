@@ -1,0 +1,9 @@
+# 課題11: クラスタ全体の適用除外(Config)を書く。
+# TODO(ex11): 名前・Namespace は決まっている(ドキュメント: Exempting Namespaces)。
+#             kube-system・kube-public・kube-node-lease・local-path-storage・gatekeeper-system を、すべての処理から外す
+apiVersion: config.gatekeeper.sh/v1alpha1
+kind: Config
+metadata:
+  name: config
+  namespace: gatekeeper-system
+spec: {}

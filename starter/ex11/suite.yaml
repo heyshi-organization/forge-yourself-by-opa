@@ -1,0 +1,7 @@
+# 課題11: 自分で書くスイート(最低1つのケース)。ExpansionTemplate を使うテストは expansion: で指定する。
+kind: Suite
+apiVersion: test.gatekeeper.sh/v1alpha1
+metadata:
+  name: my-ex11
+tests: []
+# TODO(ex11): tests を書く

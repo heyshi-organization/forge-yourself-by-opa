@@ -1,0 +1,26 @@
+# 課題10: 課題06の policies/pod_security を、Gatekeeper の ConstraintTemplate にする。
+# TODO(ex10): openAPIV3Schema にパラメータのスキーマを書き、rego に課題06のポリシーを移す。
+#             input → input.review.object、data.params.pod_security → input.parameters
+#             libs に lib.k8s を入れる(パッケージ名は lib. で始める)
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8spodsecurity
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sPodSecurity
+      validation:
+        openAPIV3Schema:
+          type: object
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      code:
+        - engine: Rego
+          source:
+            version: "v1"
+            rego: |
+              package k8spodsecurity
+
+              # TODO(ex10)

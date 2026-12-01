@@ -1,0 +1,16 @@
+# 課題10: 自分で書く gator verify のスイート(最低1つのケース)。パスはこのファイルからの相対パス。
+#   gator verify starter/ex10/...
+kind: Suite
+apiVersion: test.gatekeeper.sh/v1alpha1
+metadata:
+  name: my-ex10
+tests: []
+# TODO(ex10): tests を書く。例:
+#  - name: allowed-images
+#    template: templates/k8sallowedimages.yaml
+#    constraint: constraints/allowed-images.yaml
+#    cases:
+#      - name: 許可したレジストリなら通る
+#        object: ../../scenarios/allowed/deployment-web.yaml
+#        assertions:
+#          - violations: no

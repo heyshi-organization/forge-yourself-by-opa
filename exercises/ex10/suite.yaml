@@ -1,0 +1,215 @@
+# 課題10の受け入れスイート(gator verify)。scripts/exercise.sh が @TARGET@ と @ROOT@ を置き換えて .out/ に作り直してから実行する。
+# 各ルールについて、scenarios/allowed は違反なし、そのルールの scenarios/denied は違反あり、ほかのルールの scenarios/denied は違反なし。
+kind: Suite
+apiVersion: test.gatekeeper.sh/v1alpha1
+metadata:
+  name: ex10
+tests:
+  - name: required-labels
+    template: @TARGET@/templates/k8srequiredlabels.yaml
+    constraint: @TARGET@/constraints/namespace-required-labels.yaml
+    cases:
+      - name: allowed-namespace-team-a
+        object: @ROOT@/scenarios/allowed/namespace-team-a.yaml
+        assertions:
+          - violations: no
+      - name: denied-namespace-invalid-cost-center
+        object: @ROOT@/scenarios/denied/required-labels--namespace-invalid-cost-center.yaml
+        assertions:
+          - violations: yes
+      - name: denied-namespace-missing-owner
+        object: @ROOT@/scenarios/denied/required-labels--namespace-missing-owner.yaml
+        assertions:
+          - violations: yes
+  - name: allowed-images
+    template: @TARGET@/templates/k8sallowedimages.yaml
+    constraint: @TARGET@/constraints/allowed-images.yaml
+    cases:
+      - name: allowed-cronjob-report
+        object: @ROOT@/scenarios/allowed/cronjob-report.yaml
+        assertions:
+          - violations: no
+      - name: allowed-deployment-web
+        object: @ROOT@/scenarios/allowed/deployment-web.yaml
+        assertions:
+          - violations: no
+      - name: denied-deployment-docker-hub
+        object: @ROOT@/scenarios/denied/allowed-images--deployment-docker-hub.yaml
+        assertions:
+          - violations: yes
+      - name: denied-deployment-latest-tag
+        object: @ROOT@/scenarios/denied/allowed-images--deployment-latest-tag.yaml
+        assertions:
+          - violations: yes
+      - name: denied-deployment-lookalike-registry
+        object: @ROOT@/scenarios/denied/allowed-images--deployment-lookalike-registry.yaml
+        assertions:
+          - violations: yes
+      - name: denied-deployment-no-tag
+        object: @ROOT@/scenarios/denied/allowed-images--deployment-no-tag.yaml
+        assertions:
+          - violations: yes
+      - name: not-this-rule-container-resources--deployment-no-limits
+        object: @ROOT@/scenarios/denied/container-resources--deployment-no-limits.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-container-resources--deployment-over-max
+        object: @ROOT@/scenarios/denied/container-resources--deployment-over-max.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-pod-security--deployment-host-network
+        object: @ROOT@/scenarios/denied/pod-security--deployment-host-network.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-pod-security--deployment-host-path
+        object: @ROOT@/scenarios/denied/pod-security--deployment-host-path.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-pod-security--deployment-privileged
+        object: @ROOT@/scenarios/denied/pod-security--deployment-privileged.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-pod-security--deployment-run-as-root
+        object: @ROOT@/scenarios/denied/pod-security--deployment-run-as-root.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-pod-security--pod-privileged-init-container
+        object: @ROOT@/scenarios/denied/pod-security--pod-privileged-init-container.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-tenant-replicas--deployment-too-many-replicas
+        object: @ROOT@/scenarios/denied/tenant-replicas--deployment-too-many-replicas.yaml
+        assertions:
+          - violations: no
+  - name: container-resources
+    template: @TARGET@/templates/k8scontainerresources.yaml
+    constraint: @TARGET@/constraints/container-resources.yaml
+    cases:
+      - name: allowed-cronjob-report
+        object: @ROOT@/scenarios/allowed/cronjob-report.yaml
+        assertions:
+          - violations: no
+      - name: allowed-deployment-web
+        object: @ROOT@/scenarios/allowed/deployment-web.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-allowed-images--deployment-docker-hub
+        object: @ROOT@/scenarios/denied/allowed-images--deployment-docker-hub.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-allowed-images--deployment-latest-tag
+        object: @ROOT@/scenarios/denied/allowed-images--deployment-latest-tag.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-allowed-images--deployment-lookalike-registry
+        object: @ROOT@/scenarios/denied/allowed-images--deployment-lookalike-registry.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-allowed-images--deployment-no-tag
+        object: @ROOT@/scenarios/denied/allowed-images--deployment-no-tag.yaml
+        assertions:
+          - violations: no
+      - name: denied-deployment-no-limits
+        object: @ROOT@/scenarios/denied/container-resources--deployment-no-limits.yaml
+        assertions:
+          - violations: yes
+      - name: denied-deployment-over-max
+        object: @ROOT@/scenarios/denied/container-resources--deployment-over-max.yaml
+        assertions:
+          - violations: yes
+      - name: not-this-rule-pod-security--deployment-host-network
+        object: @ROOT@/scenarios/denied/pod-security--deployment-host-network.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-pod-security--deployment-host-path
+        object: @ROOT@/scenarios/denied/pod-security--deployment-host-path.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-pod-security--deployment-privileged
+        object: @ROOT@/scenarios/denied/pod-security--deployment-privileged.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-pod-security--deployment-run-as-root
+        object: @ROOT@/scenarios/denied/pod-security--deployment-run-as-root.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-pod-security--pod-privileged-init-container
+        object: @ROOT@/scenarios/denied/pod-security--pod-privileged-init-container.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-tenant-replicas--deployment-too-many-replicas
+        object: @ROOT@/scenarios/denied/tenant-replicas--deployment-too-many-replicas.yaml
+        assertions:
+          - violations: no
+  - name: pod-security
+    template: @TARGET@/templates/k8spodsecurity.yaml
+    constraint: @TARGET@/constraints/pod-security.yaml
+    cases:
+      - name: allowed-cronjob-report
+        object: @ROOT@/scenarios/allowed/cronjob-report.yaml
+        assertions:
+          - violations: no
+      - name: allowed-deployment-web
+        object: @ROOT@/scenarios/allowed/deployment-web.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-allowed-images--deployment-docker-hub
+        object: @ROOT@/scenarios/denied/allowed-images--deployment-docker-hub.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-allowed-images--deployment-latest-tag
+        object: @ROOT@/scenarios/denied/allowed-images--deployment-latest-tag.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-allowed-images--deployment-lookalike-registry
+        object: @ROOT@/scenarios/denied/allowed-images--deployment-lookalike-registry.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-allowed-images--deployment-no-tag
+        object: @ROOT@/scenarios/denied/allowed-images--deployment-no-tag.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-container-resources--deployment-no-limits
+        object: @ROOT@/scenarios/denied/container-resources--deployment-no-limits.yaml
+        assertions:
+          - violations: no
+      - name: not-this-rule-container-resources--deployment-over-max
+        object: @ROOT@/scenarios/denied/container-resources--deployment-over-max.yaml
+        assertions:
+          - violations: no
+      - name: denied-deployment-host-network
+        object: @ROOT@/scenarios/denied/pod-security--deployment-host-network.yaml
+        assertions:
+          - violations: yes
+      - name: denied-deployment-host-path
+        object: @ROOT@/scenarios/denied/pod-security--deployment-host-path.yaml
+        assertions:
+          - violations: yes
+      - name: denied-deployment-privileged
+        object: @ROOT@/scenarios/denied/pod-security--deployment-privileged.yaml
+        assertions:
+          - violations: yes
+      - name: denied-deployment-run-as-root
+        object: @ROOT@/scenarios/denied/pod-security--deployment-run-as-root.yaml
+        assertions:
+          - violations: yes
+      - name: denied-pod-privileged-init-container
+        object: @ROOT@/scenarios/denied/pod-security--pod-privileged-init-container.yaml
+        assertions:
+          - violations: yes
+      - name: not-this-rule-tenant-replicas--deployment-too-many-replicas
+        object: @ROOT@/scenarios/denied/tenant-replicas--deployment-too-many-replicas.yaml
+        assertions:
+          - violations: no
+  - name: service-type
+    template: @TARGET@/templates/k8sallowedservicetypes.yaml
+    constraint: @TARGET@/constraints/service-type.yaml
+    cases:
+      - name: allowed-service-web
+        object: @ROOT@/scenarios/allowed/service-web.yaml
+        assertions:
+          - violations: no
+      - name: denied-service-load-balancer
+        object: @ROOT@/scenarios/denied/service-type--service-load-balancer.yaml
+        assertions:
+          - violations: yes

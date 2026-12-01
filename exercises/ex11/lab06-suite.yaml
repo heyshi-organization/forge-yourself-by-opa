@@ -1,0 +1,18 @@
+# lab06 の受け入れスイート(scripts/lab.sh・scripts/exercise.sh が @TARGET@ と @ROOT@ を置き換えて実行する)
+kind: Suite
+apiVersion: test.gatekeeper.sh/v1alpha1
+metadata:
+  name: lab06
+tests:
+  - name: lab06-exempt-namespace-wildcard
+    template: @TARGET@/../ex10/templates/k8spodsecurity.yaml
+    constraint: @TARGET@/lab06/pod-security.yaml
+    cases:
+      - name: kube- で始まるテナントの Namespace では、すり抜けられない
+        object: @ROOT@/exercises/ex11/cases/pod-kube-tenant-privileged.yaml
+        assertions:
+          - violations: yes
+      - name: 本物の kube-system は、適用除外のまま
+        object: @ROOT@/exercises/ex11/cases/pod-kube-system-privileged.yaml
+        assertions:
+          - violations: no

@@ -1,0 +1,2 @@
+# 課題11: ワークロード(Deployment・StatefulSet・DaemonSet・ReplicaSet・Job・CronJob)を Pod に展開する ExpansionTemplate を書く。
+# TODO(ex11): CronJob は templateSource が違うので、ExpansionTemplate を分ける

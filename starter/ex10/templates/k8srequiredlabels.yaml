@@ -1,0 +1,25 @@
+# 課題10: 課題06の policies/required_labels を、Gatekeeper の ConstraintTemplate にする。
+# TODO(ex10): openAPIV3Schema にパラメータのスキーマを書き、rego に課題06のポリシーを移す。
+#             input → input.review.object、data.params.required_labels → input.parameters
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequiredlabels
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequiredLabels
+      validation:
+        openAPIV3Schema:
+          type: object
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      code:
+        - engine: Rego
+          source:
+            version: "v1"
+            rego: |
+              package k8srequiredlabels
+
+              # TODO(ex10)

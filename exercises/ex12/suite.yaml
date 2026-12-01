@@ -1,0 +1,52 @@
+# 課題12の受け入れスイート(gator verify)。inventory: に書いたオブジェクトが data.inventory に入る。
+kind: Suite
+apiVersion: test.gatekeeper.sh/v1alpha1
+metadata:
+  name: ex12
+tests:
+  - name: unique-ingress-host
+    template: @TARGET@/templates/k8suniqueingresshost.yaml
+    constraint: @TARGET@/constraints/unique-ingress-host.yaml
+    cases:
+      - name: 既存と同じホスト名は拒否する
+        object: @ROOT@/scenarios/denied/unique-ingress-host--ingress-duplicate-host.yaml
+        inventory:
+          - @ROOT@/scenarios/existing/ingress-shop.yaml
+        assertions:
+          - violations: 1
+            message: "ホスト shop.example.com は team-b/shop が使っています"
+      - name: 新しいホスト名は通す
+        object: @ROOT@/scenarios/allowed/ingress-web-new-host.yaml
+        inventory:
+          - @ROOT@/scenarios/existing/ingress-shop.yaml
+        assertions:
+          - violations: no
+      - name: 自分自身の更新は重複とみなさない
+        object: @ROOT@/scenarios/existing/ingress-shop.yaml
+        inventory:
+          - @ROOT@/scenarios/existing/ingress-shop.yaml
+        assertions:
+          - violations: no
+  - name: tenant-replicas
+    template: @TARGET@/templates/k8stenantreplicas.yaml
+    constraint: @TARGET@/constraints/tenant-replicas.yaml
+    cases:
+      - name: small のテナントで 5 レプリカは拒否する
+        object: @ROOT@/scenarios/denied/tenant-replicas--deployment-too-many-replicas.yaml
+        inventory:
+          - @ROOT@/scenarios/allowed/namespace-team-a.yaml
+        assertions:
+          - violations: 1
+            message: "テナントの区分 small のレプリカ数の上限は 3 です"
+      - name: small のテナントで 2 レプリカは通す
+        object: @ROOT@/scenarios/allowed/deployment-web.yaml
+        inventory:
+          - @ROOT@/scenarios/allowed/namespace-team-a.yaml
+        assertions:
+          - violations: no
+      - name: large のテナントなら 5 レプリカも通す
+        object: @ROOT@/exercises/ex12/cases/deployment-team-b-5-replicas.yaml
+        inventory:
+          - @ROOT@/scenarios/existing/namespace-team-b.yaml
+        assertions:
+          - violations: no

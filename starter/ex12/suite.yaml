@@ -1,0 +1,7 @@
+# 課題12: 自分で書くスイート(最低1つのケース)。参照ポリシーのケースでは inventory: で既存のリソースを渡す。
+kind: Suite
+apiVersion: test.gatekeeper.sh/v1alpha1
+metadata:
+  name: my-ex12
+tests: []
+# TODO(ex12): tests を書く

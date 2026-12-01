@@ -1,0 +1,21 @@
+# 課題12: 課題07の Ingress のホスト名の重複のポリシーを、ConstraintTemplate にする。
+# TODO(ex12): kind は K8sUniqueIngressHost。data.inventory の形は課題07と同じ
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8suniqueingresshost
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sUniqueIngressHost
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      code:
+        - engine: Rego
+          source:
+            version: "v1"
+            rego: |
+              package k8suniqueingresshost
+
+              # TODO(ex12)

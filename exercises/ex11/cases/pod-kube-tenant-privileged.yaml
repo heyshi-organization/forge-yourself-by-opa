@@ -1,0 +1,13 @@
+# lab06: テナントが作った「kube-」で始まる Namespace の特権 Pod
+apiVersion: v1
+kind: Pod
+metadata:
+  name: escape
+  namespace: kube-tenant
+spec:
+  hostNetwork: true
+  containers:
+    - name: app
+      image: registry.example.com/team-a/app:1.0.0
+      securityContext:
+        privileged: true

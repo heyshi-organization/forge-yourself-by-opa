@@ -1,0 +1,7 @@
+# Pod のセキュリティ(特権・ホストの名前空間・hostPath・root)
+# TODO(ex10): match(対象の種類と、除外する Namespace)と parameters を書く。課題文の表を見る
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sPodSecurity
+metadata:
+  name: pod-security
+spec: {}
