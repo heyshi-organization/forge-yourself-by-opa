@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 課題の受け入れテストを実行する(ADR-0005)。
+# 課題の受け入れテストを実行する(ADR-0004)。
 #
 #   scripts/exercise.sh status              # 進捗の一覧(starter)
 #   scripts/exercise.sh run 03              # 課題03(starter)。詳しい結果を出す

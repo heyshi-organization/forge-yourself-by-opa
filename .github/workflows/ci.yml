@@ -1,0 +1,57 @@
+name: CI
+
+# Pull Request と main への push で、教材の品質を検査する(docs/ci-cd.md)。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# トップレベルは権限なし。job ごとに必要な最小限だけ付ける
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: 品質検査(lint・完成形で全課題が合格・starter の整合性)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: ツールを入れる(sha256 を検証する)
+        run: scripts/install-tools.sh opa regal conftest gator helm
+      - name: Rego の検査(opa check --strict・opa fmt・Regal)
+        run: make lint
+      - name: 完成形で、すべての課題(すり抜け演習を含む)が合格する
+        run: make verify
+      - name: starter が reference から作ったものと一致する(テンプレートのリポジトリだけ)
+        if: github.repository == 'heyshi-organization/forge-yourself-by-opa'
+        run: make genstarter-check
+      - name: starter のままでは、すべての課題が不合格(答えが漏れていない。テンプレートのリポジトリだけ)
+        if: github.repository == 'heyshi-organization/forge-yourself-by-opa'
+        run: make check-starter
+      - name: ワークフローの検査(権限・SHA 固定・persist-credentials・インジェクション)
+        run: scripts/check-workflow.sh .github/workflows/*.yml
+
+  progress:
+    name: 学習の進捗(払い出したリポジトリだけ。失敗にはしない)
+    if: github.repository != 'heyshi-organization/forge-yourself-by-opa'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: ツールを入れる
+        run: scripts/install-tools.sh opa regal conftest gator helm
+      - name: 課題の進捗
+        run: scripts/exercise.sh status | tee -a "$GITHUB_STEP_SUMMARY"

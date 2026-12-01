@@ -13,7 +13,7 @@ cd "$root"
 
 LABS=(01 02 03 04 05 06)
 
-title() { sed -n '1s/^# //p' "bypass-labs/lab$1-"*.md 2>/dev/null || echo "lab$1"; }
+title() { sed -n '1s/^# lab[0-9]*: //p' "bypass-labs/lab$1-"*.md 2>/dev/null || echo "lab$1"; }
 
 run_lab() {
   local n="$1" target="$2" verbose="$3"

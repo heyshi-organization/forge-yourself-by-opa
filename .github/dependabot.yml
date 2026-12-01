@@ -1,0 +1,17 @@
+version: 2
+updates:
+  # GitHub Actions(SHA で固定したものも更新してくれる)。
+  # 学習用のツール(scripts/tools.lock)は Dependabot の対象外なので、docs/development-environment.md の手順で手で更新する
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ["*"]
+    # 公開直後のバージョンは避ける(悪意あるリリースへの対策)
+    cooldown:
+      default-days: 3
+    labels: [dependencies, github-actions]
