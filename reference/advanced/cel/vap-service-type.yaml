@@ -1,0 +1,35 @@
+# @starter-omit
+# 発展課題(CEL): 同じルールを、Gatekeeper を使わずに K8s 組み込みの ValidatingAdmissionPolicy で書いたもの。
+# API サーバーの中で評価されるので、Webhook(Gatekeeper)が落ちていても効く。
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: service-type-vap
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["services"]
+  variables:
+    - name: serviceType
+      expression: 'has(object.spec.type) ? object.spec.type : "ClusterIP"'
+  validations:
+    - expression: 'variables.serviceType == "ClusterIP"'
+      messageExpression: '"[service-type-vap] Service の type " + variables.serviceType + " は使えません"'
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: service-type-vap
+spec:
+  policyName: service-type-vap
+  validationActions: ["Deny"]
+  matchResources:
+    # テナントの Namespace(tenant-tier ラベルがある)だけ
+    namespaceSelector:
+      matchExpressions:
+        - key: tenant-tier
+          operator: Exists

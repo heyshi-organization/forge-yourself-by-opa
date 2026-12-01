@@ -1,0 +1,19 @@
+# @starter-begin ex11
+# 新しく入れるルールなので、まずは warn(警告だけで通す)。既存の違反がなくなったら deny にする
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sContainerResources
+metadata:
+  name: container-resources
+spec:
+  enforcementAction: warn
+  match:
+    # ExpansionTemplate で、ワークロードは Pod に展開されてから検査される
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+  parameters:
+    max_cpu: "2"
+    max_memory: 2Gi
+# @starter-else
+#| # TODO(ex11): 課題10の container-resources をもとに、Pod だけを対象にし、enforcementAction を warn にする
+# @starter-end

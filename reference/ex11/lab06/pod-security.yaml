@@ -1,0 +1,16 @@
+# lab06: 適用除外のすり抜け(bypass-labs/lab06-exempt-namespace-wildcard.md)
+# このワークロードの Constraint には、すり抜けられる穴がある。exercises/ex11/lab06-suite.yaml が通るように直す。
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sPodSecurity
+metadata:
+  name: lab06-pod-security
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+# @starter-begin ex11
+    excludedNamespaces: ["kube-system", "kube-public", "kube-node-lease", "local-path-storage", "gatekeeper-system"]
+# @starter-else
+#|     excludedNamespaces: ["kube-*", "local-path-storage", "gatekeeper-system"]
+# @starter-end

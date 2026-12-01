@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-a
+  labels:
+    owner: team-a
+    cost-center: cc-1001
+    tenant-tier: small

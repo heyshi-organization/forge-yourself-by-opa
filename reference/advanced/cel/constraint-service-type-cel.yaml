@@ -1,0 +1,13 @@
+# @starter-omit
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sAllowedServiceTypesCel
+metadata:
+  name: service-type-cel
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Service"]
+    excludedNamespaces: ["kube-system", "kube-public", "kube-node-lease", "local-path-storage", "gatekeeper-system"]
+  parameters:
+    allowed_types: ["ClusterIP"]

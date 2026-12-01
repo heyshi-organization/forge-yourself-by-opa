@@ -1,0 +1,28 @@
+# @starter-begin ex10
+# テナントの Namespace に、owner と cost-center のラベルを求める
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequiredLabels
+metadata:
+  name: namespace-required-labels
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Namespace"]
+    # クラスタを動かすための Namespace は対象外(課題11で Config にまとめる)
+    excludedNamespaces: ["default", "kube-system", "kube-public", "kube-node-lease", "local-path-storage", "gatekeeper-system"]
+  parameters:
+    labels:
+      - key: owner
+        allowed_regex: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+      - key: cost-center
+        allowed_regex: "^cc-[0-9]{4}$"
+# @starter-else
+#| # テナントの Namespace に、owner と cost-center のラベルを求める
+#| # TODO(ex10): match(対象の種類と、除外する Namespace)と parameters を書く。課題文の表を見る
+#| apiVersion: constraints.gatekeeper.sh/v1beta1
+#| kind: K8sRequiredLabels
+#| metadata:
+#|   name: namespace-required-labels
+#| spec: {}
+# @starter-end

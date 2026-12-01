@@ -1,0 +1,23 @@
+# 課題11: ポリシーを入れる前からある Deployment。owner ラベルと limits がない(audit で見つける)。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legacy
+  namespace: team-legacy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: legacy
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: legacy
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: legacy
+          image: registry.example.com/team-legacy/legacy:0.1.0
+          securityContext:
+            allowPrivilegeEscalation: false

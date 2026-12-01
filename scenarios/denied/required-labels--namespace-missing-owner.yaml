@@ -1,0 +1,7 @@
+# 違反: owner ラベルがない
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-x
+  labels:
+    cost-center: cc-9001

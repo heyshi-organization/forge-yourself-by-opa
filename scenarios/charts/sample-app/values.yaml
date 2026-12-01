@@ -1,0 +1,16 @@
+# 課題09: 値を変えて、helm template | conftest test - の結果がどう変わるかを試す
+# (例: --set image.tag=latest、--set service.type=LoadBalancer)
+replicas: 2
+image:
+  repository: registry.example.com/team-a/sample-app
+  tag: "1.4.2"
+service:
+  type: ClusterIP
+  port: 80
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi

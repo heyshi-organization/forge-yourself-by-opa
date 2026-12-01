@@ -1,0 +1,15 @@
+# @starter-omit
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init-hub
+  namespace: team-a
+spec:
+  securityContext:
+    runAsNonRoot: true
+  initContainers:
+    - name: init
+      image: busybox:1.36
+  containers:
+    - name: app
+      image: registry.example.com/team-a/app:1.0.0

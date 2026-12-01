@@ -1,0 +1,135 @@
+# @starter-begin ex10
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8scontainerresources
+  annotations:
+    metadata.gatekeeper.sh/title: "コンテナのリソース指定"
+    description: >-
+      コンテナに requests と limits(cpu・memory)を必ず指定させ、limits の上限を決める。
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sContainerResources
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            max_cpu:
+              description: limits.cpu の上限(例 "2"、"1500m")
+              x-kubernetes-int-or-string: true
+            max_memory:
+              description: limits.memory の上限(例 "2Gi")
+              type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      code:
+        - engine: Rego
+          source:
+            version: "v1"
+            rego: |
+              package k8scontainerresources
+
+              import data.lib.k8s
+              import data.lib.quantity
+
+              default_params := {"max_cpu": "2", "max_memory": "2Gi"}
+
+              params := object.union(default_params, object.get(input, "parameters", {}))
+
+              required := [
+              	["requests", "cpu"],
+              	["requests", "memory"],
+              	["limits", "cpu"],
+              	["limits", "memory"],
+              ]
+
+              violation contains {"msg": msg, "details": {"container": c.name, "missing": path}} if {
+              	some c in k8s.resource_containers(input.review.object)
+              	some p in required
+              	object.get(c, array.concat(["resources"], p), null) == null
+              	path := concat(".", p)
+              	msg := sprintf("コンテナ %s: resources.%s がありません", [c.name, path])
+              }
+
+              violation contains {"msg": msg, "details": {"container": c.name}} if {
+              	some c in k8s.resource_containers(input.review.object)
+              	quantity.cpu_exceeds(c.resources.limits.cpu, params.max_cpu)
+              	msg := sprintf("コンテナ %s: limits.cpu %v は上限 %v を超えています", [c.name, c.resources.limits.cpu, params.max_cpu])
+              }
+
+              violation contains {"msg": msg, "details": {"container": c.name}} if {
+              	some c in k8s.resource_containers(input.review.object)
+              	quantity.memory_exceeds(c.resources.limits.memory, params.max_memory)
+              	msg := sprintf("コンテナ %s: limits.memory %v は上限 %v を超えています", [c.name, c.resources.limits.memory, params.max_memory])
+              }
+            libs:
+              - |
+                package lib.k8s
+
+                pod_spec(obj) := obj.spec if obj.kind == "Pod"
+
+                pod_spec(obj) := obj.spec.template.spec if obj.kind in {"Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job"}
+
+                pod_spec(obj) := obj.spec.jobTemplate.spec.template.spec if obj.kind == "CronJob"
+
+                is_workload(obj) if pod_spec(obj)
+
+                containers(obj) := [object.union(c, {"field": field}) |
+                	spec := pod_spec(obj)
+                	some field in ["containers", "initContainers", "ephemeralContainers"]
+                	some c in object.get(spec, field, [])
+                ]
+
+                resource_containers(obj) := [c | some c in containers(obj); c.field != "ephemeralContainers"]
+
+                display_name(obj) := sprintf("%s/%s", [obj.kind, object.get(obj, ["metadata", "name"], "(名前なし)")])
+              - |
+                package lib.quantity
+
+                memory_bytes(q) := units.parse_bytes(q)
+
+                cpu_millicores(q) := units.parse(format_int_or_string(q)) * 1000
+
+                format_int_or_string(q) := q if is_string(q)
+
+                format_int_or_string(q) := format_int(q, 10) if is_number(q)
+
+                memory_exceeds(q, limit) if memory_bytes(q) > memory_bytes(limit)
+
+                cpu_exceeds(q, limit) if cpu_millicores(q) > cpu_millicores(limit)
+
+                valid_label_value(v) if {
+                	is_string(v)
+                	count(v) <= 63
+                	regex.match(`^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`, v)
+                }
+# @starter-else
+#| # 課題10: 課題06の policies/container_resources を、Gatekeeper の ConstraintTemplate にする。
+#| # TODO(ex10): openAPIV3Schema にパラメータのスキーマを書き、rego に課題06のポリシーを移す。
+#| #             input → input.review.object、data.params.container_resources → input.parameters
+#| #             libs に lib.k8s と lib.quantity を入れる(パッケージ名は lib. で始める)
+#| apiVersion: templates.gatekeeper.sh/v1
+#| kind: ConstraintTemplate
+#| metadata:
+#|   name: k8scontainerresources
+#| spec:
+#|   crd:
+#|     spec:
+#|       names:
+#|         kind: K8sContainerResources
+#|       validation:
+#|         openAPIV3Schema:
+#|           type: object
+#|   targets:
+#|     - target: admission.k8s.gatekeeper.sh
+#|       code:
+#|         - engine: Rego
+#|           source:
+#|             version: "v1"
+#|             rego: |
+#|               package k8scontainerresources
+#|
+#|               # TODO(ex10)
+# @starter-end

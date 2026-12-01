@@ -1,0 +1,9 @@
+# クラスタに先に作っておくリソース(課題12の E2E・gator verify の inventory)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-b
+  labels:
+    owner: team-b
+    cost-center: cc-2002
+    tenant-tier: large

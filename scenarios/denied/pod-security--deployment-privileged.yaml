@@ -1,0 +1,36 @@
+# 違反: 特権コンテナ
+# (privileged: true と allowPrivilegeEscalation: false は同時に指定できない。K8s 自身の検証で拒否される)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-priv
+  namespace: team-a
+  labels:
+    owner: team-a
+    app.kubernetes.io/name: web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: web
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: web
+          image: registry.example.com/team-a/web:1.4.2
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            privileged: true

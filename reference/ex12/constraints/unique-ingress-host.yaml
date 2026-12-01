@@ -1,0 +1,13 @@
+# @starter-begin ex12
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sUniqueIngressHost
+metadata:
+  name: unique-ingress-host
+spec:
+  match:
+    kinds:
+      - apiGroups: ["networking.k8s.io"]
+        kinds: ["Ingress"]
+# @starter-else
+#| # TODO(ex12): K8sUniqueIngressHost の Constraint(名前は unique-ingress-host)
+# @starter-end

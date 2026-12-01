@@ -1,0 +1,20 @@
+# @starter-begin ex11
+# 新しく検討しているルール。dryrun なので拒否も警告もせず、audit の結果(status.violations)にだけ出る
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequiredLabels
+metadata:
+  name: deployment-owner-label
+spec:
+  enforcementAction: dryrun
+  match:
+    kinds:
+      - apiGroups: ["apps"]
+        kinds: ["Deployment"]
+  parameters:
+    labels:
+      - key: owner
+        allowed_regex: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+# @starter-else
+#| # TODO(ex11): Deployment に owner ラベルを求める Constraint(K8sRequiredLabels)を、enforcementAction: dryrun で書く。
+#| #             名前は deployment-owner-label
+# @starter-end

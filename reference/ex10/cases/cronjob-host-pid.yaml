@@ -1,0 +1,21 @@
+# @starter-omit
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: host-pid
+  namespace: team-a
+spec:
+  schedule: "*/5 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          hostPID: true
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+          containers:
+            - name: app
+              image: registry.example.com/team-a/app:1.0.0
+              securityContext:
+                allowPrivilegeEscalation: false

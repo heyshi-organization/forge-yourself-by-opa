@@ -1,0 +1,9 @@
+# 課題11: ポリシーを入れる前からあるテナント(E2E がポリシーより先に作る)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-legacy
+  labels:
+    owner: team-legacy
+    cost-center: cc-3003
+    tenant-tier: small

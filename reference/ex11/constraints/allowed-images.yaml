@@ -1,0 +1,20 @@
+# @starter-begin ex11
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sAllowedImages
+metadata:
+  name: allowed-images
+spec:
+  match:
+    # ExpansionTemplate で、ワークロードは Pod に展開されてから検査される
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+  parameters:
+    patterns:
+      - registry.example.com/**
+      - ghcr.io/example-org/**
+    disallowed_tags:
+      - latest
+# @starter-else
+#| # TODO(ex11): 課題10の allowed-images をもとに、Pod だけを対象にする(ExpansionTemplate があるので)
+# @starter-end

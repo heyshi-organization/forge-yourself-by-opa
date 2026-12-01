@@ -1,0 +1,74 @@
+# @starter-begin ex12
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8suniqueingresshost
+  annotations:
+    metadata.gatekeeper.sh/title: "Ingress のホスト名の重複を禁止する"
+    metadata.gatekeeper.sh/requires-sync-data: |
+      "[
+        [
+          {
+            "groups": ["networking.k8s.io"],
+            "versions": ["v1"],
+            "kinds": ["Ingress"]
+          }
+        ]
+      ]"
+    description: >-
+      既存の Ingress(data.inventory に同期したもの)と同じホスト名を使う Ingress を拒否する。
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sUniqueIngressHost
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      code:
+        - engine: Rego
+          source:
+            version: "v1"
+            rego: |
+              package k8suniqueingresshost
+
+              # 課題07のポリシーと同じ考え方。data.inventory は SyncSet で同期した既存のリソース
+              ingress_id(ing) := sprintf("%s/%s", [ing.metadata.namespace, ing.metadata.name])
+
+              ingress_hosts(ing) := {rule.host | some rule in ing.spec.rules; rule.host}
+
+              host_owners[host] contains ingress_id(ing) if {
+              	some ns, name
+              	ing := data.inventory.namespace[ns]["networking.k8s.io/v1"].Ingress[name]
+              	some host in ingress_hosts(ing)
+              }
+
+              violation contains {"msg": msg, "details": {"host": host, "owner": owner}} if {
+              	obj := input.review.object
+              	some host in ingress_hosts(obj)
+              	some owner in host_owners[host]
+              	owner != ingress_id(obj)
+              	msg := sprintf("ホスト %s は %s が使っています", [host, owner])
+              }
+# @starter-else
+#| # 課題12: 課題07の Ingress のホスト名の重複のポリシーを、ConstraintTemplate にする。
+#| # TODO(ex12): kind は K8sUniqueIngressHost。data.inventory の形は課題07と同じ
+#| apiVersion: templates.gatekeeper.sh/v1
+#| kind: ConstraintTemplate
+#| metadata:
+#|   name: k8suniqueingresshost
+#| spec:
+#|   crd:
+#|     spec:
+#|       names:
+#|         kind: K8sUniqueIngressHost
+#|   targets:
+#|     - target: admission.k8s.gatekeeper.sh
+#|       code:
+#|         - engine: Rego
+#|           source:
+#|             version: "v1"
+#|             rego: |
+#|               package k8suniqueingresshost
+#|
+#|               # TODO(ex12)
+# @starter-end

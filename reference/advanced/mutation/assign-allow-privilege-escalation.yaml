@@ -1,0 +1,25 @@
+# @starter-omit
+# 発展課題(Mutation): allowPrivilegeEscalation を書いていないコンテナに false を補う。
+# pathTests の MustNotExist で、利用者が明示した値(true を含む)は上書きしない。上書きするかどうかは設計の判断。
+apiVersion: mutations.gatekeeper.sh/v1
+kind: Assign
+metadata:
+  name: default-allow-privilege-escalation
+spec:
+  applyTo:
+    - groups: [""]
+      kinds: ["Pod"]
+      versions: ["v1"]
+  match:
+    scope: Namespaced
+    kinds:
+      - apiGroups: ["*"]
+        kinds: ["Pod"]
+    excludedNamespaces: ["kube-system", "kube-public", "kube-node-lease", "local-path-storage", "gatekeeper-system"]
+  location: "spec.containers[name:*].securityContext.allowPrivilegeEscalation"
+  parameters:
+    assign:
+      value: false
+    pathTests:
+      - subPath: "spec.containers[name:*].securityContext.allowPrivilegeEscalation"
+        condition: MustNotExist

@@ -1,0 +1,19 @@
+# @starter-begin ex12
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sTenantReplicas
+metadata:
+  name: tenant-replicas
+spec:
+  match:
+    kinds:
+      - apiGroups: ["apps"]
+        kinds: ["Deployment", "StatefulSet", "ReplicaSet"]
+    excludedNamespaces: ["kube-system", "kube-public", "kube-node-lease", "local-path-storage", "gatekeeper-system"]
+  parameters:
+    default_tier: small
+    max_replicas_by_tier:
+      small: 3
+      large: 10
+# @starter-else
+#| # TODO(ex12): K8sTenantReplicas の Constraint(名前は tenant-replicas)。small は 3、large は 10、ラベルがなければ small
+# @starter-end

@@ -1,0 +1,164 @@
+# @starter-begin ex10
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8sallowedimages
+  annotations:
+    metadata.gatekeeper.sh/title: "許可したイメージだけを使う"
+    description: >-
+      コンテナのイメージを、許可したレジストリ(glob のパターン)に限り、使えないタグを禁止する。
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sAllowedImages
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            patterns:
+              description: 許可するイメージ(正規化したイメージ名に対する glob のパターン。「*」は「/」をまたがない)
+              type: array
+              items:
+                type: string
+            disallowed_tags:
+              description: 使えないタグ(タグの省略は latest とみなす)
+              type: array
+              items:
+                type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      code:
+        - engine: Rego
+          source:
+            version: "v1"
+            rego: |
+              package k8sallowedimages
+
+              import data.lib.image
+              import data.lib.k8s
+
+              default_params := {
+              	"patterns": ["registry.example.com/**", "ghcr.io/example-org/**"],
+              	"disallowed_tags": ["latest"],
+              }
+
+              params := object.union(default_params, object.get(input, "parameters", {}))
+
+              violation contains {"msg": msg, "details": {"container": c.name, "image": c.image}} if {
+              	some c in k8s.containers(input.review.object)
+              	not image.parse_image(c.image)
+              	msg := sprintf("コンテナ %s: イメージ名 %q を解釈できません", [c.name, c.image])
+              }
+
+              violation contains {"msg": msg, "details": {"container": c.name, "image": c.image}} if {
+              	some c in k8s.containers(input.review.object)
+              	image.parse_image(c.image)
+              	not image.matches_any(c.image, params.patterns)
+              	msg := sprintf("コンテナ %s: イメージ %s は許可されたレジストリのものではありません", [c.name, c.image])
+              }
+
+              violation contains {"msg": msg, "details": {"container": c.name, "image": c.image}} if {
+              	some c in k8s.containers(input.review.object)
+              	tag := image.effective_tag(c.image)
+              	tag in params.disallowed_tags
+              	msg := sprintf("コンテナ %s: イメージ %s のタグ %s は使えません", [c.name, c.image, tag])
+              }
+            libs:
+              - |
+                package lib.k8s
+
+                pod_spec(obj) := obj.spec if obj.kind == "Pod"
+
+                pod_spec(obj) := obj.spec.template.spec if obj.kind in {"Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job"}
+
+                pod_spec(obj) := obj.spec.jobTemplate.spec.template.spec if obj.kind == "CronJob"
+
+                is_workload(obj) if pod_spec(obj)
+
+                containers(obj) := [object.union(c, {"field": field}) |
+                	spec := pod_spec(obj)
+                	some field in ["containers", "initContainers", "ephemeralContainers"]
+                	some c in object.get(spec, field, [])
+                ]
+
+                resource_containers(obj) := [c | some c in containers(obj); c.field != "ephemeralContainers"]
+
+                display_name(obj) := sprintf("%s/%s", [obj.kind, object.get(obj, ["metadata", "name"], "(名前なし)")])
+              - |
+                package lib.image
+
+                pattern := `^([A-Za-z0-9][A-Za-z0-9._/:-]*?)(?::([A-Za-z0-9_][A-Za-z0-9_.-]{0,127}))?(?:@(sha256:[a-f0-9]{64}))?$`
+
+                parse_image(ref) := {
+                	"registry": registry,
+                	"repository": repository,
+                	"tag": m[2],
+                	"digest": m[3],
+                } if {
+                	[m] := regex.find_all_string_submatch_n(pattern, ref, 1)
+                	[registry, repository] := split_name(m[1])
+                }
+
+                split_name(name) := [parts[0], concat("/", array.slice(parts, 1, count(parts)))] if {
+                	parts := split(name, "/")
+                	count(parts) > 1
+                	is_registry_host(parts[0])
+                } else := ["docker.io", concat("/", ["library", name])] if {
+                	not contains(name, "/")
+                } else := ["docker.io", name]
+
+                is_registry_host(host) if contains(host, ".")
+
+                is_registry_host(host) if contains(host, ":")
+
+                is_registry_host("localhost")
+
+                effective_tag(ref) := "latest" if {
+                	img := parse_image(ref)
+                	img.tag == ""
+                	img.digest == ""
+                } else := parse_image(ref).tag
+
+                normalized_image(ref) := concat("", [img.registry, "/", img.repository, tag_part, digest_part]) if {
+                	img := parse_image(ref)
+                	tag_part := suffix(":", effective_tag(ref))
+                	digest_part := suffix("@", img.digest)
+                }
+
+                suffix(_, "") := ""
+
+                suffix(sep, s) := concat("", [sep, s]) if s != ""
+
+                matches_any(ref, patterns) if {
+                	some pattern in patterns
+                	glob.match(pattern, ["/"], normalized_image(ref))
+                }
+# @starter-else
+#| # 課題10: 課題06の policies/allowed_images を、Gatekeeper の ConstraintTemplate にする。
+#| # TODO(ex10): openAPIV3Schema にパラメータのスキーマを書き、rego に課題06のポリシーを移す。
+#| #             input → input.review.object、data.params.allowed_images → input.parameters
+#| #             libs に lib.k8s と lib.image を入れる(パッケージ名は lib. で始める)
+#| apiVersion: templates.gatekeeper.sh/v1
+#| kind: ConstraintTemplate
+#| metadata:
+#|   name: k8sallowedimages
+#| spec:
+#|   crd:
+#|     spec:
+#|       names:
+#|         kind: K8sAllowedImages
+#|       validation:
+#|         openAPIV3Schema:
+#|           type: object
+#|   targets:
+#|     - target: admission.k8s.gatekeeper.sh
+#|       code:
+#|         - engine: Rego
+#|           source:
+#|             version: "v1"
+#|             rego: |
+#|               package k8sallowedimages
+#|
+#|               # TODO(ex10)
+# @starter-end
