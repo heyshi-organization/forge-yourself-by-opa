@@ -1,0 +1,16 @@
+# Gatekeeper の Helm チャートに渡す値(scripts/gatekeeper-install.sh が使う)。
+# 既定値: https://github.com/open-policy-agent/gatekeeper/blob/v3.23.1/charts/gatekeeper/values.yaml
+#
+# 学習用に変えているところだけを書く。本番では既定値から考え直すこと。
+
+# 学習用のクラスタは1ノードなので、Webhook のレプリカを減らす(既定は 3)。
+replicas: 1
+
+# 監査(audit)の間隔(秒)。既定は 60。学習中に結果をすぐ見たいので短くする(11章)。
+auditInterval: 10
+
+# 1つの Constraint の status に記録する違反の最大数。既定は 20。
+constraintViolationsLimit: 50
+
+# 拒否したリクエストを Gatekeeper のログに出す。既定は false。学習中の調査用(11章)。
+logDenies: true
